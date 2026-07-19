@@ -1,0 +1,42 @@
+services:
+  db:
+    image: mysql:5.7
+    platform: linux/amd64
+    container_name: patient-crud-db
+    ports:
+      - "13307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: training_hospital
+      MYSQL_USER: training
+      MYSQL_PASSWORD: training
+    volumes:
+      - patient_crud_mysql_data:/var/lib/mysql
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  tomcat:
+    build: .
+    platform: linux/amd64
+    container_name: patient-crud-tomcat
+    ports:
+      - "10089:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: training_hospital
+      DB_USER: training
+      DB_PASSWORD: training
+
+volumes:
+  patient_crud_mysql_data:
